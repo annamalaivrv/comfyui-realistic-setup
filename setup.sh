@@ -1,12 +1,13 @@
 #!/bin/bash
 #
-# ComfyUI Minimal Realistic Portrait Setup Script
+# ComfyUI Realistic Portrait Setup Script
 # For RunPod template: runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04
 #
 # Optimized for ~10GB storage (fits in 20GB pod)
 #
 # Usage:
-#   wget -O setup.sh https://raw.githubusercontent.com/YOUR_REPO/setup_comfyui.sh
+#   cd /workspace
+#   wget -O setup.sh https://raw.githubusercontent.com/annamalaivrv/comfyui-realistic-setup/main/setup.sh
 #   bash setup.sh
 #
 # This script is idempotent - safe to re-run
@@ -24,6 +25,26 @@ echo "Target: ~10GB installation"
 echo "=============================================="
 
 cd "$WORKSPACE"
+
+#----------------------------------------------
+# INSTALL CLAUDE CODE
+#----------------------------------------------
+echo ""
+echo ">>> Installing Claude Code..."
+
+if ! command -v claude &> /dev/null; then
+    # Install Node.js if not present
+    if ! command -v node &> /dev/null; then
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash - > /dev/null 2>&1
+        apt-get install -y nodejs -qq > /dev/null 2>&1
+        echo "[OK] Node.js installed"
+    fi
+
+    npm install -g @anthropic-ai/claude-code -q 2>/dev/null
+    echo "[OK] Claude Code installed"
+else
+    echo "[SKIP] Claude Code already installed"
+fi
 
 #----------------------------------------------
 # INSTALL COMFYUI
@@ -297,6 +318,21 @@ else
 fi
 
 #----------------------------------------------
+# CREATE START SCRIPT
+#----------------------------------------------
+echo ""
+echo ">>> Creating start script..."
+
+cat > "$WORKSPACE/start_comfyui.sh" << 'EOF'
+#!/bin/bash
+cd /workspace/ComfyUI
+source venv/bin/activate
+python main.py --listen 0.0.0.0 --port 8188
+EOF
+chmod +x "$WORKSPACE/start_comfyui.sh"
+echo "[OK] Start script created: /workspace/start_comfyui.sh"
+
+#----------------------------------------------
 # SUMMARY
 #----------------------------------------------
 echo ""
@@ -316,6 +352,16 @@ echo "Total ComfyUI:"
 du -sh "$COMFY_DIR"
 echo ""
 echo "=============================================="
-echo "To start ComfyUI run:"
-echo "  cd $COMFY_DIR && source venv/bin/activate && python main.py --listen 0.0.0.0 --port 8188"
+echo "NEXT STEPS:"
+echo "=============================================="
+echo ""
+echo "1. Start ComfyUI:"
+echo "   bash /workspace/start_comfyui.sh"
+echo ""
+echo "2. Access ComfyUI:"
+echo "   Open browser to: http://<POD_IP>:8188"
+echo ""
+echo "3. Use Claude Code:"
+echo "   claude"
+echo ""
 echo "=============================================="
